@@ -1,0 +1,395 @@
+┌──────────────────────┐        REST (HTTP)
+│  Catalog Service     │◀────────────────────┐
+│                      │                     │
+│  - Products          │                     │
+│  - Product Variants  │                     │
+│  - SKU Master        │                     │
+└──────────────────────┘                     │
+                                             │
+┌──────────────────────┐                     │
+│  Inventory Service   │─────────────────────┘
+│                      │  GET /internal/variants/sku/{sku}
+│  - Stock             │
+│  - Reserve           │
+│  - Commit            │
+│  - Release           │
+└──────────────────────┘
+==========================================================================================
+
+PART 2 — Catalog Service (ONLY required additions)
+
+You already have Catalog Service.
+We only add one internal API for Inventory to call.
+
+==========================================================================================
+Why these two tables are enough (design explanation)
+🔹 inventory_item
+
+Current stock
+
+Reserved stock
+
+Optimistic locking
+
+One row per SKU
+
+🔹 inventory_transaction
+
+Idempotency
+
+Audit trail
+
+Retry safety
+
+Exactly-once semantics for reserve/commit/release
+
+👉 This is the same conceptual model used by Amazon-like systems.
+=========================================================================
+
+com.vzw.inventory
+ ├─ InventoryServiceApplication.java
+ ├─ config/
+ │    └─ RestClientConfig.java
+ ├─ domain/
+ │    ├─ InventoryItem.java
+ │    └─ InventoryTransaction.java
+ ├─ repository/
+ │    ├─ InventoryItemRepository.java
+ │    └─ InventoryTransactionRepository.java
+ ├─ integration/
+ │    └─ catalog/
+ │         ├─ CatalogClient.java
+ │         └─ CatalogVariantDto.java
+ ├─ service/
+ │    ├─ InventoryService.java
+ │    └─ InventoryServiceImpl.java
+ ├─ web/
+ │    ├─ InventoryController.java
+ │    └─ dto/
+ │         ├─ InventoryDto.java
+ │         ├─ ReserveRequest.java
+ │         └─ AdjustInventoryRequest.java
+ └─ exception/
+      ├─ BusinessException.java
+      └─ GlobalExceptionHandler.java
+=================================================================
+Is Inventory Service FULLY developed?
+✔ YES — for MVP + real-time production usage, it is complete.
+
+You already support:
+
+Stock creation & adjustment
+
+SKU validation via Catalog (REST)
+
+Idempotent reserve / commit / release
+
+Concurrency safety (@Version)
+
+Transaction history (audit)
+
+Error handling
+
+This is exactly how Amazon-style Inventory works.
+====================================================================
+| Endpoint        | Method | Controller          | Service     | Repository        | DTO                    |
+| --------------- | ------ | ------------------- | ----------- | ----------------- | ---------------------- |
+| `/admin/adjust` | POST   | InventoryController | adjustStock | InventoryItemRepo | AdjustInventoryRequest |
+| `/{sku}`        | GET    | InventoryController | getBySku    | InventoryItemRepo | InventoryDto           |
+| `/reserve`      | POST   | InventoryController | reserve     | ItemRepo + TxRepo | ReserveRequest         |
+| `/commit`       | POST   | InventoryController | commit      | ItemRepo + TxRepo | ReserveRequest         |
+| `/release`      | POST   | InventoryController | release     | ItemRepo + TxRepo | ReserveRequest         |
+
+======================================================================
+OPTIONAL (ADVANCED) ENDPOINTS – NOT REQUIRED NOW
+| Endpoint                  | Purpose           |
+| ------------------------- | ----------------- |
+| `/inventory/bulk`         | Bulk stock update |
+| `/inventory/transactions` | View audit logs   |
+| `/inventory/low-stock`    | Alerts            |
+| `/inventory/lock`         | Hard lock stock   |
+| `/inventory/cache`        | Redis integration |
+========================================================================
+
+Great question 👍
+I’ll explain this **very simply**, step-by-step, **without jargon**, using a **real-life Amazon example**.
+
+---
+
+# 🧠 Big Picture (One-line summary)
+
+👉 **Catalog Service = WHAT you sell**
+👉 **Inventory Service = HOW MANY you have**
+
+They are **separate**, but they **talk to each other**.
+
+---
+
+# 🛍️ Think of an Online Store (Simple Analogy)
+
+Imagine a **warehouse + website**.
+
+## 📘 Catalog Service (Product Information Desk)
+
+This answers:
+
+* What products exist?
+* What is the product name?
+* What is the SKU?
+* Is the product active?
+* What are variants (color, size)?
+
+Example:
+
+> “iPhone 15, Black, 128GB, SKU = IP15-128-BLK”
+
+Catalog **never cares about stock count**.
+
+---
+
+## 📦 Inventory Service (Warehouse)
+
+This answers:
+
+* How many items are available?
+* How many are reserved?
+* Can I reserve 2 items?
+* Should I release or commit stock?
+
+Inventory **never cares about product description or price**.
+
+---
+
+# 🔗 How They Work Together (Simple Flow)
+
+---
+
+## 1️⃣ Admin adds product (Catalog)
+
+```
+POST /catalog/products
+```
+
+Catalog stores:
+
+```
+Product → Variant → SKU
+```
+
+Example SKU:
+
+```
+IP15-128-BLK
+```
+
+✔ Product exists
+✔ SKU exists
+✔ Product is ACTIVE
+
+---
+
+## 2️⃣ Admin adds stock (Inventory)
+
+```
+POST /inventory/admin/adjust
+```
+
+Request:
+
+```json
+{
+  "sku": "IP15-128-BLK",
+  "quantityDelta": 100
+}
+```
+
+### 🔎 What Inventory does internally:
+
+1. Calls Catalog:
+
+   ```
+   GET /catalog/internal/variants/sku/IP15-128-BLK
+   ```
+2. Catalog responds:
+
+   ```
+   SKU exists, Product is ACTIVE
+   ```
+3. Inventory creates stock record:
+
+   ```
+   quantity = 100
+   reserved = 0
+   ```
+
+✅ Inventory trusts Catalog
+❌ Inventory will NOT allow fake SKUs
+
+---
+
+## 3️⃣ Customer views product (Catalog)
+
+```
+GET /catalog/products/iphone-15
+```
+
+Catalog returns:
+
+* Product name
+* Images
+* Variants
+* Price
+
+👉 **No inventory data here**
+
+---
+
+## 4️⃣ Customer clicks “Buy” (Inventory Reserve)
+
+```
+POST /inventory/reserve
+```
+
+Request:
+
+```json
+{
+  "txId": "ORDER-101",
+  "sku": "IP15-128-BLK",
+  "quantity": 2
+}
+```
+
+### Inventory logic:
+
+* Available = 100
+* Reserve 2
+* Now:
+
+  ```
+  quantity = 100
+  reserved = 2
+  available = 98
+  ```
+
+✔ Prevents overselling
+✔ Stock is “temporarily blocked”
+
+---
+
+## 5️⃣ Payment successful → Commit inventory
+
+```
+POST /inventory/commit
+```
+
+Inventory updates:
+
+```
+quantity = 98
+reserved = 0
+```
+
+✔ Sale completed
+✔ Stock permanently reduced
+
+---
+
+## 6️⃣ Payment failed / order cancelled → Release inventory
+
+```
+POST /inventory/release
+```
+
+Inventory updates:
+
+```
+quantity = 100
+reserved = 0
+```
+
+✔ Stock returned
+✔ No data loss
+
+---
+
+# 🔄 Relationship Summary (VERY IMPORTANT)
+
+| Catalog                 | Inventory                    |
+| ----------------------- | ---------------------------- |
+| Owns product & SKU      | Owns stock                   |
+| Source of truth for SKU | Source of truth for quantity |
+| No stock logic          | No product logic             |
+| Read-heavy              | Write-heavy                  |
+| Changes rarely          | Changes frequently           |
+
+---
+
+# 🚫 What They NEVER Do
+
+❌ Catalog never updates stock
+❌ Inventory never creates products
+❌ No shared database
+❌ No shared entity classes
+
+This is **true microservice design**.
+
+---
+
+# 🧩 Why This Separation Is Important
+
+### If Catalog is slow:
+
+* Inventory still works
+
+### If Inventory is slow:
+
+* Catalog still shows products
+
+### If Inventory crashes:
+
+* Products are still visible (out of stock shown later)
+
+### If Catalog crashes:
+
+* Inventory blocks invalid SKUs
+
+👉 **System remains stable**
+
+---
+
+# 🏁 Final Simple Explanation (Interview-ready)
+
+> “Catalog service manages product information and SKUs.
+> Inventory service manages stock levels and reservations.
+> Inventory validates SKUs by calling Catalog through an internal REST API.
+> They don’t share databases and communicate only through APIs.”
+
+---
+
+If you want next, I can explain:
+
+👉 **How Order Service fits in**
+👉 **Why reserve-commit-release is used**
+👉 **How Amazon avoids overselling**
+
+Just tell me 😊
+=========================================================================
+Think in Real-World Terms
+
+Catalog = Product details (name, images, price, SKU)
+
+Inventory = Quantity, availability, reservation
+
+Catalog never stores quantity
+=============================================================================
+User opens product page
+↓
+Catalog returns product + SKUs
+↓
+UI (or Catalog) calls Inventory
+↓
+Inventory returns available = 0
+↓
+UI shows "Out of Stock"
+====================================================

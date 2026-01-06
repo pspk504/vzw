@@ -1,0 +1,139 @@
+cart-service
+ └─ src/main/java/com/vzw/cart
+    ├─ CartServiceApplication.java
+    ├─ domain/
+    │    ├─ Cart.java
+    │    └─ CartItem.java
+    ├─ repository/
+    │    ├─ CartRepository.java
+    │    └─ CartItemRepository.java
+    ├─ integration/
+    │    ├─ catalog/
+    │    │    └─ CatalogClient.java
+    │    ├─ inventory/
+    │    │    └─ InventoryClient.java
+    │    └─ order/
+    │         └─ OrderClient.java
+    ├─ security/
+    │    ├─ JwtService.java
+    │    ├─ JwtAuthFilter.java
+    │    └─ SecurityConfig.java
+    ├─ service/
+    │    ├─ CartService.java
+    │    └─ CartServiceImpl.java
+    ├─ web/
+    │    ├─ CartController.java
+    │    └─ dto/
+    │         ├─ AddCartItemRequest.java
+    │         ├─ CartItemDto.java
+    │         └─ CartResponse.java
+    └─ exception/
+         ├─ BusinessException.java
+         └─ GlobalExceptionHandler.java
+===================================================================================================
+Login (Auth Service)
+   ↓
+Browse products (Catalog)
+   ↓
+Add to cart (Cart Service)
+   ↓
+Update cart
+   ↓
+Checkout
+   ↓
+Order created (Order Service)
+========================================================================================================
+Cart Service APIs (HIGH LEVEL)
+User APIs
+API	Purpose
+POST /api/v1/cart/items	Add item to cart
+PUT /api/v1/cart/items/{sku}	Update quantity
+DELETE /api/v1/cart/items/{sku}	Remove item
+GET /api/v1/cart	View cart
+POST /api/v1/cart/checkout	Checkout cart
+🔐 Admin APIs (Optional later)
+API	Purpose
+GET /api/v1/admin/carts	View all carts
+GET /api/v1/admin/carts/{id}	Inspect cart
+=======================================================================================================
+Client
+  ↓
+Cart Service
+  → Catalog Service (validate SKU + price)
+  → Inventory Service (check stock)
+  → Order Service (create order)
+  ↓
+Order Created
+======================================================================================================
+BIG PICTURE (FIRST – READ THIS)
+You have 3 services involved here
+Service       	    Owns	            Talks to
+Catalog Service	    Products	        Cart
+Inventory Service	Stock	            Cart, Order
+Order Service	    Orders	            Cart
+Cart Service	    Cart only	        Catalog, Inventory, Order
+
+👉 Cart Service NEVER imports entities from other services
+👉 Cart uses REST + DTOs only
+============================================================================================================
+com.vzw.cart
+ ├─ CartServiceApplication.java
+
+ ├─ config/
+ │    └─ RestClientConfig.java
+
+ ├─ domain/
+ │    ├─ Cart.java
+ │    ├─ CartItem.java
+ │    └─ CartStatus.java
+
+ ├─ repository/
+ │    ├─ CartRepository.java
+ │    └─ CartItemRepository.java
+
+ ├─ integration/
+ │    ├─ catalog/
+ │    │    ├─ CatalogClient.java
+ │    │    └─ CatalogProductDto.java
+ │    ├─ inventory/
+ │    │    ├─ InventoryClient.java
+ │    │    └─ InventoryAvailabilityResponse.java
+ │    └─ order/
+ │         ├─ OrderClient.java
+ │         └─ CreateOrderRequest.java
+
+ ├─ service/
+ │    ├─ CartService.java
+ │    └─ CartServiceImpl.java
+
+ ├─ web/
+ │    ├─ CartController.java
+ │    └─ dto/
+ │         ├─ AddCartItemRequest.java
+ │         ├─ UpdateQuantityRequest.java
+ │         ├─ CartItemDto.java
+ │         └─ CartResponse.java
+
+ ├─ security/
+ │    ├─ JwtService.java
+ │    ├─ JwtAuthFilter.java
+ │    └─ SecurityConfig.java
+
+ └─ exception/
+      ├─ BusinessException.java
+      └─ GlobalExceptionHandler.java
+======================================================================================================
+Postman
+  ↓ Authorization: Bearer <JWT>
+Cart JwtAuthFilter
+  ↓ sets SecurityContext + request attribute
+CartController
+  ↓ passes Authorization header
+OrderClient
+  ↓ forwards Authorization header
+Order JwtAuthFilter
+  ↓ sets SecurityContext
+OrderController
+  ↓ auth.getName()
+OrderService
+======================================================================================================

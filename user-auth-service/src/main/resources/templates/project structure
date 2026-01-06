@@ -1,0 +1,34 @@
+user-auth-service
+ └─ src/main/java/com/vzw/auth
+    ├─ AuthServiceApplication.java
+    ├─ domain/
+    │    ├─ User.java
+    │    └─ Role.java
+    ├─ repository/
+    │    └─ UserRepository.java
+    ├─ security/
+    │    ├─ JwtService.java
+    │    ├─ JwtAuthFilter.java
+    │    └─ SecurityConfig.java
+    ├─ service/
+    │    ├─ AuthService.java
+    │    └─ AuthServiceImpl.java
+    ├─ web/
+    │    ├─ AuthController.java
+    │    └─ dto/
+    │         ├─ RegisterRequest.java
+    │         ├─ LoginRequest.java
+    │         └─ AuthResponse.java
+    └─ exception/
+         ├─ BusinessException.java
+         └─ GlobalExceptionHandler.java
+=========================================================================
+Purpose of User & Auth Service
+
+Register users
+
+Login users
+
+Generate JWT tokens
+========================================================================
+

@@ -1,0 +1,61 @@
+order-service
+ └─ src/main/java/com/vzw/order
+    ├─ OrderServiceApplication.java
+    ├─ config/
+    │    └─ RestClientConfig.java
+    ├─ domain/
+    │    ├─ Order.java
+    │    ├─ OrderItem.java
+    │    └─ enums/
+    │         └─ OrderStatus.java
+    ├─ repository/
+    │    └─ OrderRepository.java
+    ├─ integration/
+    │    └─ inventory/
+    │         ├─ InventoryClient.java
+    │         ├─ InventoryRequest.java
+    │         └─ InventoryResponse.java
+    ├─ service/
+    │    ├─ OrderService.java
+    │    └─ OrderServiceImpl.java
+    ├─ web/
+    │    ├─ OrderController.java
+    │    └─ dto/
+    │         ├─ CreateOrderRequest.java
+    │         ├─ OrderItemDto.java
+    │         └─ OrderResponse.java
+    └─ exception/
+         ├─ BusinessException.java
+         └─ GlobalExceptionHandler.java
+=======================================================================
+order-service
+ └─ src/main/java/com/vzw/order
+    ├─ OrderServiceApplication.java
+    ├─ domain/
+    │    └─ Order.java          (UPDATED)
+    ├─ repository/
+    │    └─ OrderRepository.java
+    ├─ security/                (NEW PACKAGE)
+    │    ├─ JwtService.java
+    │    ├─ JwtAuthFilter.java
+    │    └─ SecurityConfig.java
+    ├─ service/
+    │    └─ OrderServiceImpl.java   (UPDATED)
+    ├─ web/
+    │    └─ OrderController.java    (UPDATED)
+    └─ exception/
+         └─ GlobalExceptionHandler.java
+======================================================================
+FINAL REQUEST FLOW (VERY SIMPLE)
+Login → JWT issued (Auth Service)
+   ↓
+Client sends JWT
+   ↓
+JwtAuthFilter (Order Service)
+   ↓
+userEmail attached to request
+   ↓
+OrderController → OrderService
+   ↓
+Order saved with userEmail
+======================================================================

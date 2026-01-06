@@ -1,0 +1,100 @@
+
+ ├─ ProductCatalogServiceApplication.java
+ ├─ config/
+ │    ├─ OpenApiConfig.java
+ │    └─ JacksonConfig.java
+ ├─ common/
+ │    ├─ constants/
+ │    │    ├─ ApiPaths.java
+ │    │    ├─ ErrorCodes.java
+ │    │    └─ Messages.java
+ │    ├─ dto/
+ │    │    └─ PageResponse.java
+ │    └─ enums/
+ │         ├─ CurrencyCode.java
+ │         └─ ProductStatus.java
+ ├─ domain/
+ │    ├─ model/
+ │    │    ├─ BaseEntity.java
+ │    │    ├─ Category.java
+ │    │    ├─ Product.java
+ │    │    ├─ ProductVariant.java
+ │    │    └─ ProductImage.java
+ │    └─ repository/
+ │         ├─ CategoryRepository.java
+ │         ├─ ProductRepository.java
+ │         ├─ ProductVariantRepository.java
+ │         └─ ProductImageRepository.java
+ ├─ web/
+ │    ├─ controller/
+ │    │    ├─ ProductAdminController.java
+ │    │    └─ ProductPublicController.java
+ │    ├─ dto/
+ │    │    ├─ CategoryDto.java
+ │    │    ├─ ProductCreateRequest.java
+ │    │    ├─ ProductUpdateRequest.java
+ │    │    ├─ ProductResponse.java
+ │    │    ├─ ProductVariantDto.java
+ │    │    └─ ProductImageDto.java
+ │    └─ mapper/
+ │         ├─ ProductMapper.java
+ │         └─ CategoryMapper.java
+ ├─ service/
+ │    ├─ ProductService.java      // interface
+ │    ├─ CategoryService.java     // interface
+ │    └─ impl/
+ │         ├─ ProductServiceImpl.java
+ │         └─ CategoryServiceImpl.java
+ ├─ validation/
+ │    ├─ ValidSku.java
+ │    ├─ ValidSkuValidator.java
+ │    └─ ValidationGroups.java
+ └─ exception/
+      ├─ GlobalExceptionHandler.java
+      ├─ BusinessException.java
+      ├─ NotFoundException.java
+      └─ ErrorResponse.java
+      ===========================================================================================
+      {
+        "code": "BUSINESS_ERROR",
+        "message": "Discount price cannot be greater than base price for SKU: TEST-SKU",
+        "timestamp": "2025-12-11T18:32:00Z",
+        "details": null
+      }
+      ===========================================================================================
+      {
+        "code": "BUSINESS_ERROR",
+        "message": "Product slug already exists: iphone-15",
+        "timestamp": "2025-12-11T18:30:00Z",
+        "details": null
+      }
+==========================================================================================
+{
+  "code": "CATEGORY_NOT_FOUND",
+  "message": "Category not found with id: 99999",
+  "timestamp": "2025-12-11T18:35:00Z",
+  "details": null
+}
+What: Product create/update references categoryId that doesn't exist.
+
+Trigger: POST /api/v1/admin/products with categoryId: 99999.
+
+HTTP: 404 Not Found
+========================================================
+Variant not found on update (business error)
+
+What: Updating a variant where provided id doesn't exist on the product.
+
+Trigger: PUT /api/v1/admin/products/{productId} with variants array containing id: 99999.
+
+HTTP: 400 Bad Request (Business error)
+
+Example response:
+
+{
+  "code": "BUSINESS_ERROR",
+  "message": "Variant not found with id: 99999",
+  "timestamp": "2025-12-11T18:36:00Z",
+  "details": null
+}
+=========================================================
