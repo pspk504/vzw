@@ -1,0 +1,15 @@
+api-gateway
+└─ src/main/java/com/vzw/api_gateway
+   ├─ ApiGatewayApplication.java
+
+   ├─ config/
+   │    ├─ GatewayRoutesConfig.java
+   │    └─ CorsConfig.java
+
+   ├─ security/
+   │    ├─ JwtService.java
+   │    ├─ JwtAuthFilter.java
+   │    └─ SecurityConfig.java
+
+   └─ exception/
+        └─ GlobalExceptionHandler.java
