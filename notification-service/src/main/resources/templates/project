@@ -1,0 +1,39 @@
+notification-service
+ ├─ NotificationServiceApplication.java
+ ├─ config/
+ │    ├─ KafkaConfig.java
+ │    └─ RetryTopicConfig.java
+ ├─ domain/
+ │    ├─ NotificationLog.java
+ │    ├─ NotificationStatus.java
+ │    └─ NotificationType.java
+ ├─ repository/
+ │    └─ NotificationLogRepository.java
+ ├─ event/
+ │    └─ OrderEvent.java
+ ├─ consumer/
+ │    └─ OrderEventConsumer.java
+ ├─ service/
+ │    ├─ NotificationService.java
+ │    ├─ EmailProvider.java
+ │    └─ impl/
+ │         ├─ NotificationServiceImpl.java
+ │         └─ MockEmailProvider.java
+ ├─ web/
+ │    └─ AdminNotificationController.java
+ └─ exception/
+      ├─ BusinessException.java
+      └─ GlobalExceptionHandler.java
+==================================
+Client
+   ↓
+API Gateway
+   ↓
+Order Service ──▶ Kafka (order-events) ──▶ Notification Service
+                                                  ↓
+                                               Email Log
+======================================================
+Order Service → Kafka → Notification Service → SMTP → DB
+==============================================
+Order Service ──▶ Kafka ──▶ Notification Service
+=====================================================
