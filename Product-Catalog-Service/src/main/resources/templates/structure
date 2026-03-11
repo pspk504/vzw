@@ -98,3 +98,155 @@ Example response:
   "details": null
 }
 =========================================================
+1️⃣ @EnableCaching
+Purpose
+
+This annotation activates the Spring caching system.
+
+Without it:
+
+@Cacheable
+@CacheEvict
+
+will not work at all.
+
+Where we use it
+
+In your main application class.
+
+@SpringBootApplication
+@EnableCaching
+public class ProductCatalogServiceApplication {
+}
+What it does internally
+
+Spring creates cache proxies around service methods.
+
+Flow becomes:
+
+Client
+  ↓
+Spring Cache Proxy
+  ↓
+Service Method
+
+The proxy checks cache before executing the method.
+
+2️⃣ @Cacheable
+Purpose
+
+Stores method result in cache.
+
+If the same request comes again, method will NOT run.
+
+Example in your code
+@Cacheable(value = "products", key = "#id")
+public ProductResponse getById(Long id)
+What happens
+
+First API call:
+
+GET /products/1
+
+Flow:
+
+Redis → MISS
+Service method executes
+DB query runs
+Result stored in Redis
+Response returned
+
+Redis stores:
+
+products::1
+
+Second API call:
+
+GET /products/1
+
+Flow:
+
+Redis → HIT
+Return cached result
+Service method NOT executed
+
+Huge performance improvement.
+
+Parameters
+value
+value = "products"
+
+This is the cache name.
+
+Redis key becomes:
+
+products::1
+====================================================================================
+Cache Flow in Your Application
+Without Cache
+Client
+  ↓
+Controller
+  ↓
+Service
+  ↓
+Repository
+  ↓
+Database
+
+Every request hits DB.
+
+With Cache
+Client
+  ↓
+Controller
+  ↓
+Service
+  ↓
+Redis Cache
+  ↓
+Repository
+  ↓
+Database
+
+Now DB is called only when cache miss occurs.
+================================================================
+| Annotation       | Simple Meaning                  |
+| ---------------- | ------------------------------- |
+| `@EnableCaching` | Turns caching ON                |
+| `@Cacheable`     | Read from cache                 |
+| `@CacheEvict`    | Remove cache                    |
+| `@CachePut`      | Update cache                    |
+| `@Caching`       | Combine multiple cache actions  |
+| `@CacheConfig`   | Set default cache configuration |
+====================================================================
+What Happens in Real Applications (Same Mechanism)
+
+The caching flow you implemented is exactly the same pattern used in production:
+
+Client
+   ↓
+Controller
+   ↓
+Service (@Cacheable)
+   ↓
+Redis Cache
+   ↓
+Repository
+   ↓
+Database
+
+Flow:
+
+Request → Check Redis
+           ↓
+        Cache Hit → return cached data
+           ↓
+        Cache Miss → query DB → store in Redis
+
+This pattern is called:
+
+Cache Aside Pattern (Lazy Loading)
+
+Used by companies like Amazon, Netflix, Uber.
+================================================
